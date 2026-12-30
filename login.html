@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% block content %}
+<div class="welcome"><section class="hero"><small>MENTORING CALENDAR</small><h1>Make time<br>to <em>learn.</em></h1><p>Book a 30-minute session to practise interviews or work through Python questions.</p>
+<div class="sample"><small>SESSION EXAMPLE</small><h2>Python mentoring</h2>10:00 – 10:30 AM · IST</div></section>
+<section class="card"><h2>Sign in</h2>
+<form action="/login" method="post">{{token()}}<label>Email<input type="email" required name="email" autocomplete="username"></label><label>Password<input type="password" name="password" required minlength="8" autocomplete="current-password"></label>
+<button class="primary">Sign in →</button></form>
+<details><summary>Create a student account</summary><form action="/register" method="post">{{token()}}<label>Name<input name="name" required maxlength="100"></label><label>Email<input type="email" name="email" required></label><label>Password<input type="password" name="password" required minlength="8" maxlength="128" autocomplete="new-password"></label><button class="primary">Register</button></form></details>
+<hr><small>QUICK DEMO</small><nav>{% for login,label in [('student','Student'),('mentor','Ravi · Mentor'),('coach','Maya · Mentor'),('admin','Admin')] %}<form action="/login" method="post">{{token()}}<input type="hidden" name="email" value="{{login}}@demo.test"><input type="hidden" name="password" value="Team5Demo!"><button>{{label}}</button></form>{% endfor %}</nav>
+</section></div>{% endblock %}

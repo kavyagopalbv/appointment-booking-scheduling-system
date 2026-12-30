@@ -1,0 +1,25 @@
+{% extends 'base.html' %}{% block content %}
+{% set role=g.user.role %}
+{% macro action(kind,id,label) %}<form method="post" action="/schedule/{{kind}}/{{id}}" class="decision">{{token()}}<button>{{label}}</button></form>{% endmacro %}
+<div class="row"><div><small>JBAS / TEAM 05</small><h1>{{'My calendar' if role!='admin' else 'All calendars'}}</h1></div><a href="/report.csv">Export appointments ↓</a></div>
+<div class="stats">{% for label,val in [('Upcoming',upcoming),('Open slots',slots|length),('Completed',done)] %}<article class="card">{{label}}<b>{{val}}</b></article>{% endfor %}</div>
+<div class="row"><nav><a href="#slots">{{'Find a time' if role=='student' else 'Availability'}}</a><a href="#appointments">Appointments</a></nav><span>30 min · All times IST</span></div>
+<section data-page="slots">
+{% if role!='student' %}<form method="post" class="card publish" action="/schedule/publish/0">{{token()}}
+{% if role=='admin' %}<label>Mentor<select name="mentor">{% for m in mentors %}<option value="{{m.id}}">{{m.name}} · {{m.service}}</option>{% endfor %}</select></label>{% endif %}
+<label>Date<input type="date" name="date" min="{{stamp[:10]}}" required></label><label>Time (IST)<select name="time">{% for n in range(48) %}<option {{'selected' if n==20}}>{{'%02d:%02d'|format(n//2,30*(n%2))}}</option>{% endfor %}</select></label>
+<button class="primary">+ Publish slot</button></form>{% endif %}
+<nav><label>Filter by date<input type="date" class="date"></label><label>Service<select class="match"><option value="">All services</option>{% for m in mentors %}<option>{{m.service}}</option>{% endfor %}</select></label><button class="clear">Reset</button></nav>
+<div class="grid">
+{% for s in slots %}<article class="card entry" data-date="{{s.start[:10]}}" data-match="{{s.service}}">
+<small>{{s.name}}</small><h3>{{s.service}}</h3><p>{{s.start|pretty}}</p>
+{% if role=='student' %}<button class="primary choose" data-id="{{s.id}}" data-info="{{s.name}} · {{s.start|pretty}} IST">Book session</button>
+{% else %}{{action('remove',s.id,'Remove slot')}}{% endif %}</article>{% endfor %}</div><p class="empty">No available times match. Try another day or ask a mentor to publish slots.</p></section>
+<section data-page="appointments" hidden><nav><label>Filter by date<input type="date" class="date"></label><label>Status<select class="match"><option value="">All statuses</option>{% for status in ['Confirmed','Cancelled','Completed','No-show'] %}<option>{{status}}</option>{% endfor %}</select></label><button class="clear">Reset</button></nav>
+<div class="grid">{% for b in bookings %}<article class="card entry" data-date="{{b.start[:10]}}" data-match="{{b.status}}">
+<div class="row"><small>#{{b.id}}</small><span class="pill">{{b.status}}</span></div><h3>{{b.service}}</h3><b>{{b.start|pretty}}</b><p>{{b.student}} with {{b.mentor}}</p>{% if b.note %}<p>{{b.note}}</p>{% endif %}
+{% if b.status=='Confirmed' %}{% if b.start>stamp %}
+{% if role=='student' %}<details><summary>Reschedule</summary><form method="post" action="/schedule/move/{{b.id}}">{{token()}}<label>New time with {{b.mentor}}<select name="slot" required><option value="">Select a time</option>{% for s in slots if s.mentor==b.mid %}<option value="{{s.id}}">{{s.start|pretty}}</option>{% endfor %}</select></label><button class="primary">Save time</button></form></details>{% endif %}
+{{action('cancel',b.id,'Cancel appointment')}}
+{% elif role!='student' %}<nav>{{action('complete',b.id,'Complete')}}{{action('missed',b.id,'No-show')}}</nav>{% else %}<p>Awaiting mentor update</p>{% endif %}{% endif %}</article>{% endfor %}</div><p class="empty">No matching appointments.</p></section>
+<dialog><form method="post" id="booking">{{token()}}<h2>Confirm booking</h2><p id="selection"></p><label>What would you like to cover? (optional)<textarea name="note" maxlength="250"></textarea></label><button class="primary">Confirm</button> <button type="button" id="back">Back</button></form></dialog>{% endblock %}
